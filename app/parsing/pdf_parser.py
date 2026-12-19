@@ -99,5 +99,24 @@ def _sections_in_reading_order(document: object) -> list[PDFSection]:
     return sections
 
 
+def _build_docling_converter(do_ocr: bool) -> object:
+    from docling.datamodel.base_models import InputFormat
+    from docling.datamodel.pipeline_options import PdfPipelineOptions, TableStructureOptions
+    from docling.document_converter import DocumentConverter, PdfFormatOption
+
+    pipeline_options = PdfPipelineOptions(
+        do_ocr=do_ocr,
+        do_table_structure=True,
+        generate_picture_images=True,
+        table_structure_options=TableStructureOptions(do_cell_matching=False),
+    )
+    return DocumentConverter(
+        format_options={
+            InputFormat.PDF: PdfFormatOption(pipeline_options=pipeline_options),
+        }
+    )
+
+
+
 
 
