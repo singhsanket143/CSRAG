@@ -21,6 +21,8 @@ class Settings(BaseSettings):
     pdf_max_pages: int = Field(default=500, alias="CSRAG_PDF_MAX_PAGES")
     pdf_max_file_size_mb: int = Field(default=50, alias="CSRAG_PDF_MAX_FILE_SIZE_MB")
     pdf_do_ocr: bool = Field(default=False, alias="CSRAG_PDF_DO_OCR")
+    chunk_size_words: int = Field(default=600, alias="CSRAG_CHUNK_SIZE_WORDS")
+    chunk_overlap_words: int = Field(default=100, alias="CSRAG_CHUNK_OVERLAP_WORDS")
 
     @field_validator("database_url")
     @classmethod
@@ -39,6 +41,13 @@ class Settings(BaseSettings):
     @field_validator("pdf_max_pages", "pdf_max_file_size_mb")
     @classmethod
     def pdf_limits_are_positive(cls, value: int) -> int:
+        if value > 0:
+            return value
+        raise ValueError("must be greater than 0")
+
+    @field_validator("chunk_size_words", "chunk_overlap_words")
+    @classmethod
+    def chunk_limits_are_positive(cls, value: int) -> int:
         if value > 0:
             return value
         raise ValueError("must be greater than 0")

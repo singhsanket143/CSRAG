@@ -191,7 +191,7 @@ def _build_docling_converter(do_ocr: bool) -> object:
         do_ocr=do_ocr,
         do_table_structure=True,
         generate_picture_images=True,
-        table_structure_options=TableStructureOptions(do_cell_matching=False),
+        table_structure_options=TableStructureOptions(do_cell_matching=True),
     )
     return DocumentConverter(
         format_options={
