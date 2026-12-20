@@ -23,6 +23,10 @@ class Settings(BaseSettings):
     pdf_do_ocr: bool = Field(default=False, alias="CSRAG_PDF_DO_OCR")
     chunk_size_words: int = Field(default=600, alias="CSRAG_CHUNK_SIZE_WORDS")
     chunk_overlap_words: int = Field(default=100, alias="CSRAG_CHUNK_OVERLAP_WORDS")
+    qdrant_collection: str = Field(default="documents", alias="CSRAG_QDRANT_COLLECTION")
+    search_k: int = Field(default=10, alias="CSRAG_SEARCH_K")
+    embedding_model: str = Field(default="text-embedding-3-small", alias="CSRAG_EMBEDDING_MODEL")
+    openai_api_key: str = Field(default="", alias="OPENAI_API_KEY")
 
     @field_validator("database_url")
     @classmethod
@@ -45,7 +49,7 @@ class Settings(BaseSettings):
             return value
         raise ValueError("must be greater than 0")
 
-    @field_validator("chunk_size_words", "chunk_overlap_words")
+    @field_validator("chunk_size_words", "chunk_overlap_words", "search_k")
     @classmethod
     def chunk_limits_are_positive(cls, value: int) -> int:
         if value > 0:
