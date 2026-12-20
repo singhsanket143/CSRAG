@@ -100,7 +100,7 @@ class SectionChunker:
 
         return [
             _document(_with_title(part, title), f"{title} (Part {index})", source)
-            for index, part in enumerate(self._split(section_context, 1))
+            for index, part in enumerate(self._split(section_context), 1)
         ]
 
     def chunk_sections(self, sections: list[PDFSection], source: str) -> list[Document]:
