@@ -1,4 +1,6 @@
 from chonkie import MarkdownChef, RecursiveChunker, RecursiveLevel, RecursiveRules, TableChunker, OverlapRefinery
+from langchain_core.documents import Document
+
 
 from app.config.settings import Settings
 
@@ -41,3 +43,26 @@ class SectionChunker:
             chunk_size=settings.chunk_size_words,
             overlap=settings.chunk_overlap_words
         )
+
+
+def _document(text: str, title: str, source: str) -> Document:
+    return Document(
+        page_content=text,
+        metadata={
+            "section_title": title,
+            "source": source
+        }
+    )
+
+def _collapse_padding(text: str) -> str:
+    return "\n".join(" ".join(line.split()) for line in text.splitlines() if line.strip())
+
+def _with_title(part: str, title: str) -> str:
+    prefix = f"Section: {title}"
+    if part.startswith(prefix):
+        return part
+    
+    return f"{prefix}\n\n{part}"
+
+def _word_count(text: str) -> int:
+    return len(text.split())

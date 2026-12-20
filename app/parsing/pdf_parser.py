@@ -3,6 +3,7 @@ from pathlib import Path
 from pypdf import PdfReader
 from pypdf.errors import PdfReadError
 
+from app.config.settings import Settings
 from app.schemas.pdf import PDFSection, ParsedPdf
 
 _HEADINGS = {"title", "section_header"}
@@ -27,6 +28,15 @@ class PdfParser:
         self.max_bytes = max_file_size_mb * 1024 * 1024
         self.do_ocr = do_ocr
         self.converter = converter
+
+    @classmethod
+    def from_settings(cls, settings: Settings) -> "PdfParser":
+        return cls(
+            max_pages=settings.pdf_max_pages,
+            max_file_size_mb=settings.pdf_max_file_size_mb,
+            do_ocr=settings.pdf_do_ocr,
+            converter=None,
+        )
 
     def validate(self, pdf_path: Path) -> None:
         if not pdf_path.is_file():
