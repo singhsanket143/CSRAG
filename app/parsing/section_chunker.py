@@ -44,6 +44,27 @@ class SectionChunker:
             overlap=settings.chunk_overlap_words
         )
 
+    def _split_table(self, table: str) -> list[str]:
+        collapsed = _collapse_padding(table)
+        return [chunk.text.strip() for chunk in self.table.chunk(collapsed) if chunk.text.strip()]
+
+    def _split_text(self, text: str) -> list[str]:
+        collapsed = _collapse_padding(text)
+        if not collapsed:
+            return []
+        if _word_count(collapsed) <= self.chunk_size:
+            return [collapsed]
+
+        chunks = self.overlap.refine(self.text.chunk(collapsed))
+        parts: list[str] = []
+        for chunk in chunks:
+            piece = chunk.text
+            context = getattr(chunk, "context", None)
+            if context:
+                piece = f"{context} {piece}"
+            parts.append(piece.strip())
+        return parts
+
 
 def _document(text: str, title: str, source: str) -> Document:
     return Document(
