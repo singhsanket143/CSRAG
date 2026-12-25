@@ -1,3 +1,8 @@
+from typing import Any, Sequence
+
+from openai import OpenAI
+
+from app.config.settings import Settings
 from app.schemas.decision import (
     ChunkGrade,
     GradeResult,
@@ -8,7 +13,6 @@ from app.schemas.decision import (
     UtilityDecision,
     Verdict,
 )
-from typing import Any, Sequence
 
 _MAX_QUESTIONS = 400 # Batch size of the OpenAI Decision API calls.
 _RETRIEVAL_THRESHOLD = 0.5 # SRAG retreieval gate: probability needed to retreive. 
@@ -63,6 +67,17 @@ class DecisionGateway:
         self._grade_incorrect_threshold = grade_incorrect_threshold
         self._sentence_keep_threshold = sentence_keep_threshold
         self._utility_threshold = utility_threshold
+
+    @classmethod
+    def from_settings(cls, settings: Settings) -> "DecisionGateway":
+        return cls(
+            client=OpenAI(api_key=settings.openai_api_key),
+            model=settings.decision_model,
+            grade_correct_threshold=settings.grade_correct_threshold,
+            grade_incorrect_threshold=settings.grade_incorrect_threshold,
+            sentence_keep_threshold=settings.sentence_keep_threshold,
+            utility_threshold=settings.utility_threshold,
+        )
 
     def decide_retrieval(self, query: str) -> RetrievalDecision:
         """CSRAG retrieval gate: decide whether the query needs external documents."""
