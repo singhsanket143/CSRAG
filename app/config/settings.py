@@ -32,6 +32,8 @@ class Settings(BaseSettings):
     grade_incorrect_threshold: float = Field(default=0.3, alias="CSRAG_GRADE_INCORRECT_THRESHOLD")
     sentence_keep_threshold: float = Field(default=0.5, alias="CSRAG_SENTENCE_KEEP_THRESHOLD")
     utility_threshold: float = Field(default=0.5, alias="CSRAG_UTILITY_THRESHOLD")
+    generation_model: str = Field(default="gpt-6.3-astra", alias="CSRAG_GENERATION_MODEL")
+    rewrite_model: str = Field(default="gpt-6.3-astra", alias="CSRAG_REWRITE_MODEL")
 
     @field_validator("database_url")
     @classmethod

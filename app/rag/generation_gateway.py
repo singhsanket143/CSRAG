@@ -1,5 +1,8 @@
 from typing import Any
 
+from langchain_openai import ChatOpenAI
+
+from app.config.settings import Settings
 from app.schemas.generation import GeneratedAnswer, QueryRewrite
 
 _GROUNDED_PROMPT = """Answer the query using only the provided context.
@@ -50,6 +53,19 @@ class GenerationGateway:
     ) -> None:
         self._answer_llm = answer_llm
         self._rewrite_llm = rewrite_llm
+
+    @classmethod
+    def from_settings(cls, settings: Settings) -> "GenerationGateway":
+        return cls(
+            answer_llm=ChatOpenAI(
+                model=settings.generation_model,
+                api_key=settings.openai_api_key,
+            ).with_structured_output(GeneratedAnswer),
+            rewrite_llm=ChatOpenAI(
+                model=settings.rewrite_model,
+                api_key=settings.openai_api_key,
+            ).with_structured_output(QueryRewrite),
+        )
 
     def generate_grounded(self, query: str, context: str) -> GeneratedAnswer:
         return self._answer(
