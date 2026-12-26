@@ -18,6 +18,7 @@ class Settings(BaseSettings):
     log_level: str = "INFO"
     database_url: str
     qdrant_url: str = "http://localhost:6333"
+    upload_dir: str = Field(default="./data/uploads", alias="CSRAG_UPLOAD_DIR")
     pdf_max_pages: int = Field(default=500, alias="CSRAG_PDF_MAX_PAGES")
     pdf_max_file_size_mb: int = Field(default=50, alias="CSRAG_PDF_MAX_FILE_SIZE_MB")
     pdf_do_ocr: bool = Field(default=False, alias="CSRAG_PDF_DO_OCR")
@@ -49,6 +50,14 @@ class Settings(BaseSettings):
         if value.startswith("http://") or value.startswith("https://"):
             return value
         raise ValueError("qdrant_url must be an HTTP URL")
+
+    @field_validator("upload_dir")
+    @classmethod
+    def upload_dir_is_present(cls, value: str) -> str:
+        path = value.strip()
+        if path:
+            return path
+        raise ValueError("upload_dir is required")
 
     @field_validator("pdf_max_pages", "pdf_max_file_size_mb")
     @classmethod
