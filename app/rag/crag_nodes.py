@@ -47,7 +47,7 @@ class CragNodes:
         documents = [_from_document(document) for document in self._retriever.search(query)]
         return state.model_copy(update={
             "documents": documents,
-            "distilled_content": ""
+            "distilled_context": ""
         })
 
     def grade_chunks(self, state: GraphState) -> GraphState:
