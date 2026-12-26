@@ -3,6 +3,7 @@ from fastapi import Request
 from app.config.settings import Settings
 from app.container import AppContainer
 from app.services.ingestion import IngestionService
+from app.services.query import QueryService
 
 
 def get_settings(request: Request) -> Settings:
@@ -18,3 +19,7 @@ def get_container(request: Request) -> AppContainer:
 
 def get_ingestion_service(request: Request) -> IngestionService:
     return get_container(request).ingestion
+
+
+def get_query_service(request: Request) -> QueryService:
+    return get_container(request).query

@@ -16,6 +16,7 @@ from app.rag.web_search import TavilyWebSearch
 from app.repositories.document_repository import DocumentRepository
 from app.repositories.vector_repository import VectorRepository
 from app.services.ingestion import IngestionService
+from app.services.query import QueryService
 
 
 @dataclass
@@ -33,6 +34,7 @@ class AppContainer:
     web_search: TavilyWebSearch | None
     graph: CompiledStateGraph
     ingestion: IngestionService
+    query: QueryService
 
     def close(self) -> None:
         self.database.close()
@@ -69,6 +71,7 @@ def build_container(settings: Settings) -> AppContainer:
         parser=parser,
         chunker=chunker,
     )
+    query = QueryService(graph)
     return AppContainer(
         settings=settings,
         database=database,
@@ -81,4 +84,5 @@ def build_container(settings: Settings) -> AppContainer:
         web_search=web_search,
         graph=graph,
         ingestion=ingestion,
+        query=query,
     )

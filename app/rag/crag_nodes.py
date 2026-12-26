@@ -93,6 +93,7 @@ def _from_document(document: Document) -> RetrievedChunk:
         content=document.page_content,
         source=str(document.metadata.get("source") or ""),
         section_title=str(document.metadata.get("section_title") or ""),
+        document_id=str(document.metadata.get("document_id") or ""),
         origin="local",
     )
 
