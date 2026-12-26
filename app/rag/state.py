@@ -19,3 +19,7 @@ class GraphState(BaseModel):
     max_loops: int = 3 # can be taken from env vars 
     distilled_context: str = "" 
     documents: list[RetrievedChunk] = Field(default_factory=list)
+    answer: str = ""
+    abstained: bool = False
+    subqueries: list[str] = Field(default_factory=list)
+    unsupported_claims: list[str] = Field(default_factory=list)
