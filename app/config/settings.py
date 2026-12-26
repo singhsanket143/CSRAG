@@ -27,6 +27,7 @@ class Settings(BaseSettings):
     search_k: int = Field(default=10, alias="CSRAG_SEARCH_K")
     embedding_model: str = Field(default="text-embedding-3-small", alias="CSRAG_EMBEDDING_MODEL")
     openai_api_key: str = Field(default="", alias="OPENAI_API_KEY")
+    tavily_api_key: str = Field(default="", alias="TAVILY_API_KEY")
     decision_model: str = Field(default="gpt-6-luna", alias="CSRAG_DECISION_MODEL")
     grade_correct_threshold: float = Field(default=0.7, alias="CSRAG_GRADE_CORRECT_THRESHOLD")
     grade_incorrect_threshold: float = Field(default=0.3, alias="CSRAG_GRADE_INCORRECT_THRESHOLD")
