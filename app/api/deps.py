@@ -1,5 +1,7 @@
 from fastapi import Request
 
+from app.api.controllers.documents import DocumentController
+from app.api.controllers.query import QueryController
 from app.config.settings import Settings
 from app.container import AppContainer
 from app.services.ingestion import IngestionService
@@ -23,3 +25,11 @@ def get_ingestion_service(request: Request) -> IngestionService:
 
 def get_query_service(request: Request) -> QueryService:
     return get_container(request).query
+
+
+def get_document_controller(request: Request) -> DocumentController:
+    return DocumentController(get_ingestion_service(request))
+
+
+def get_query_controller(request: Request) -> QueryController:
+    return QueryController(get_query_service(request))

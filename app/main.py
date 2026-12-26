@@ -4,7 +4,9 @@ from contextlib import asynccontextmanager
 
 from fastapi import FastAPI
 
+from app.api.routers.documents import router as documents_router
 from app.api.routers.health import router as health_router
+from app.api.routers.query import router as query_router
 from app.config.settings import Settings
 from app.container import AppContainer, build_container
 from app.db.migrate import upgrade_database
@@ -41,6 +43,8 @@ def create_app(
     application.state.migrate = migrate
     application.state.container = container
     application.include_router(health_router)
+    application.include_router(documents_router)
+    application.include_router(query_router)
     return application
 
 
