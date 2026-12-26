@@ -25,7 +25,7 @@ class ChunkGrade(BaseModel):
     refused: bool 
     index: int 
 
-class GradeResult(baseModel):
+class GradeResult(BaseModel):
     """CRAG: grade chunk result: per-chunk score plus the final verdict."""
 
     model_config = ConfigDict(frozen=True) 

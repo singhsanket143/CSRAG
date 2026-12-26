@@ -1,6 +1,7 @@
 from pydantic import BaseModel, ConfigDict, Field
 
 from app.schemas.decision import SupportLabel, Verdict
+from app.schemas.retrieval import RetrievedChunk
 
 
 class GraphState(BaseModel):
@@ -16,3 +17,5 @@ class GraphState(BaseModel):
     seen_queries: list[str] = Field(default_factory=list)
     loop_count: int = 0 
     max_loops: int = 3 # can be taken from env vars 
+    distilled_context: str = "" 
+    documents: list[RetrievedChunk] = Field(default_factory=list)

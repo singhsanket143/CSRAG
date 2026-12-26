@@ -17,7 +17,7 @@ from app.schemas.decision import (
 _MAX_QUESTIONS = 400 # Batch size of the OpenAI Decision API calls.
 _RETRIEVAL_THRESHOLD = 0.5 # SRAG retreieval gate: probability needed to retreive. 
 _REFUSED_CHUNK_PROBABILITY = 0.5 # CRAG grade-chunks: refused chunks will be marked ambiguous. 
-_SUPPORT_LABELS = tuple(SupportLabel) = ("supported", "partial", "hallucinated") # SRAG support-check: possible labels. 
+_SUPPORT_LABELS = ("supported", "partial", "hallucinated") # SRAG support-check: possible labels. 
 _SUPPORT_CHOICES = [ # SRAG
     {
         "value": "supported",
