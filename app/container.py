@@ -15,6 +15,7 @@ from app.rag.srag_nodes import SragNodes
 from app.rag.web_search import TavilyWebSearch
 from app.repositories.document_repository import DocumentRepository
 from app.repositories.vector_repository import VectorRepository
+from app.services.ingestion import IngestionService
 
 
 @dataclass
@@ -31,6 +32,7 @@ class AppContainer:
     generation: GenerationGateway
     web_search: TavilyWebSearch | None
     graph: CompiledStateGraph
+    ingestion: IngestionService
 
     def close(self) -> None:
         self.database.close()
@@ -60,6 +62,13 @@ def build_container(settings: Settings) -> AppContainer:
         ),
         SragNodes(decisions=decisions, generation=generation),
     )
+    ingestion = IngestionService(
+        settings=settings,
+        documents=documents,
+        vectors=vectors,
+        parser=parser,
+        chunker=chunker,
+    )
     return AppContainer(
         settings=settings,
         database=database,
@@ -71,4 +80,5 @@ def build_container(settings: Settings) -> AppContainer:
         generation=generation,
         web_search=web_search,
         graph=graph,
+        ingestion=ingestion,
     )

@@ -2,6 +2,7 @@ from fastapi import Request
 
 from app.config.settings import Settings
 from app.container import AppContainer
+from app.services.ingestion import IngestionService
 
 
 def get_settings(request: Request) -> Settings:
@@ -13,3 +14,7 @@ def get_container(request: Request) -> AppContainer:
     if container is None:
         raise RuntimeError("application container is not initialized")
     return container
+
+
+def get_ingestion_service(request: Request) -> IngestionService:
+    return get_container(request).ingestion
