@@ -71,7 +71,7 @@ def build_container(settings: Settings) -> AppContainer:
         parser=parser,
         chunker=chunker,
     )
-    query = QueryService(graph)
+    query = QueryService(graph, documents)
     return AppContainer(
         settings=settings,
         database=database,

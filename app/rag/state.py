@@ -8,7 +8,8 @@ class GraphState(BaseModel):
 
     model_config = ConfigDict(frozen=True, extra="ignore")
 
-    query: str 
+    query: str
+    document_id: str | None = None
     needs_retrieval: bool | None = None 
     verdict: Verdict | None = None 
     support: SupportLabel | None = None 

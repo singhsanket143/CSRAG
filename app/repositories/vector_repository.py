@@ -5,7 +5,7 @@ from langchain_core.embeddings import Embeddings
 from langchain_qdrant import QdrantVectorStore
 from langchain_openai import OpenAIEmbeddings
 from qdrant_client import QdrantClient
-from qdrant_client.http.models import Distance, VectorParams
+from qdrant_client.http.models import Distance, FieldCondition, Filter, MatchValue, VectorParams
 
 from app.config.settings import Settings
 
@@ -57,8 +57,26 @@ class VectorRepository:
         if payload:
             self.store.add_documents(payload)
 
-    def search(self, query: str) -> list[Document]:
-        return self.store.similarity_search(query, k=self.search_k)
+    def search(
+        self,
+        query: str,
+        *,
+        document_id: UUID | str | None = None,
+    ) -> list[Document]:
+        if document_id is None:
+            return self.store.similarity_search(query, k=self.search_k)
+        return self.store.similarity_search(
+            query,
+            k=self.search_k,
+            filter=Filter(
+                must=[
+                    FieldCondition(
+                        key="metadata.document_id",
+                        match=MatchValue(value=str(document_id)),
+                    )
+                ]
+            ),
+        )
 
     @classmethod
     def from_settings(cls, settings: Settings) -> "VectorRepository":

@@ -113,7 +113,15 @@ def compile_csrag_graph(
     return graph.compile()
 
 
-def invoke_csrag_graph(graph: CompiledStateGraph, query: str) -> GraphState:
+def invoke_csrag_graph(
+    graph: CompiledStateGraph,
+    query: str,
+    *,
+    document_id: str | None = None,
+) -> GraphState:
     """Run the compiled CSRAG graph and return a validated GraphState."""
-    result = graph.invoke({"query": query, "max_loops": _MAX_LOOPS})
+    payload: dict[str, object] = {"query": query, "max_loops": _MAX_LOOPS}
+    if document_id is not None:
+        payload["document_id"] = document_id
+    result = graph.invoke(payload)
     return GraphState.model_validate(result)

@@ -1,3 +1,5 @@
+from uuid import UUID
+
 from pydantic import BaseModel, ConfigDict, Field, field_validator
 
 from app.schemas.decision import SupportLabel, Verdict
@@ -10,6 +12,7 @@ class QueryRequest(BaseModel):
     model_config = ConfigDict(frozen=True)
 
     query: str = Field(min_length=1)
+    document_id: UUID | None = None
 
     @field_validator("query")
     @classmethod

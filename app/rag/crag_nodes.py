@@ -23,7 +23,8 @@ class ChunkRetriever:
         self,
         query: str, 
         *, 
-        k: int | None = None
+        k: int | None = None,
+        document_id: str | None = None,
     ) -> list[Document]: ...
 
 class CragNodes:
@@ -44,7 +45,11 @@ class CragNodes:
     def fetch_candidates(self, state: GraphState) -> GraphState:
         """CRAG fetch: retrieve local chunks for the current query."""
         query = _find_active_query(state)
-        documents = [_from_document(document) for document in self._retriever.search(query)]
+        if state.document_id:
+            hits = self._retriever.search(query, document_id=state.document_id)
+        else:
+            hits = self._retriever.search(query)
+        documents = [_from_document(document) for document in hits]
         return state.model_copy(update={
             "documents": documents,
             "distilled_context": ""
