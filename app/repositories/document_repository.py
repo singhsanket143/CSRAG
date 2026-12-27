@@ -82,14 +82,15 @@ class DocumentRepository:
                 return None
             return _to_document(record)
 
-    def list(self) -> list[Document]:
+    def list(self, status: DocumentStatus | None = None) -> list[Document]:
         with self._sessions() as session:
-            records = session.scalars(
-                select(DocumentRecord).order_by(
-                    DocumentRecord.created_at.desc(),
-                    DocumentRecord.id.desc(),
-                )
+            statement = select(DocumentRecord).order_by(
+                DocumentRecord.created_at.desc(),
+                DocumentRecord.id.desc(),
             )
+            if status is not None:
+                statement = statement.where(DocumentRecord.status == status.value)
+            records = session.scalars(statement)
             return [_to_document(record) for record in records]
 
     def update_status(

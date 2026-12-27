@@ -5,7 +5,7 @@ from fastapi import HTTPException
 
 from app.repositories.document_repository import DocumentNotFoundError, DuplicateDocumentError
 from app.schemas.api_document import DocumentListResponse, DocumentResponse
-from app.schemas.document import Document
+from app.schemas.document import Document, DocumentStatus
 from app.services.ingestion import IngestionService
 
 
@@ -28,8 +28,8 @@ class DocumentController:
             raise HTTPException(status_code=400, detail=str(exc)) from exc
         return _to_response(document)
 
-    async def list_documents(self) -> DocumentListResponse:
-        documents = await asyncio.to_thread(self._ingestion.list_documents)
+    async def list_documents(self, status: DocumentStatus | None = None) -> DocumentListResponse:
+        documents = await asyncio.to_thread(self._ingestion.list_documents, status)
         return DocumentListResponse(documents=[_to_response(document) for document in documents])
 
     async def get_document(self, document_id: UUID) -> DocumentResponse:

@@ -5,6 +5,7 @@ from fastapi import APIRouter, BackgroundTasks, Depends, File, UploadFile
 from app.api.controllers.documents import DocumentController
 from app.api.deps import get_document_controller, get_ingestion_service
 from app.schemas.api_document import DocumentListResponse, DocumentResponse
+from app.schemas.document import DocumentStatus
 from app.services.ingestion import IngestionService
 
 router = APIRouter(tags=["documents"])
@@ -25,9 +26,10 @@ async def ingest_document(
 
 @router.get("/documents", response_model=DocumentListResponse)
 async def list_documents(
+    status: DocumentStatus | None = None,
     controller: DocumentController = Depends(get_document_controller),
 ) -> DocumentListResponse:
-    return await controller.list_documents()
+    return await controller.list_documents(status)
 
 
 @router.get("/documents/{document_id}", response_model=DocumentResponse)

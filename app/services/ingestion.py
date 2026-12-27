@@ -97,8 +97,8 @@ class IngestionService:
                 error_message=str(exc) or exc.__class__.__name__,
             )
 
-    def list_documents(self) -> list[Document]:
-        return self._documents.list()
+    def list_documents(self, status: DocumentStatus | None = None) -> list[Document]:
+        return self._documents.list(status)
 
     def get_document(self, document_id: UUID) -> Document | None:
         return self._documents.get(document_id)

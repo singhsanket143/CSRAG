@@ -6,7 +6,7 @@ Corrective and self-reflective RAG API.
 
 1. Copy `.env.example` to `.env` and set a real `OPENAI_API_KEY`. Set `TAVILY_API_KEY` if CRAG web expand should run.
 2. Start the full stack with `docker compose up --build`, or start only the databases with `docker compose up postgres qdrant` and run `uv run uvicorn app.main:app --reload`.
-3. Upload a PDF with `POST /documents`, poll `GET /documents/{id}` until `status` is `ready`, then ask a question with `POST /query`.
+3. Upload a PDF with `POST /documents`, poll `GET /documents/{id}` until `status` is `ready`, then ask a question with `POST /query`. List ingested documents with `GET /documents`, or pass `GET /documents?status=uploaded|processing|ready|failed` to return one status only.
 
 Local database URLs in `.env` should use `localhost`. Compose overrides those values so the API container talks to `postgres` and `qdrant`.
 
