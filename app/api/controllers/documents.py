@@ -6,7 +6,7 @@ from fastapi import HTTPException
 from app.repositories.document_repository import DocumentNotFoundError, DuplicateDocumentError
 from app.schemas.api_document import DocumentListResponse, DocumentResponse
 from app.schemas.document import Document
-from app.services.ingestion import IngestionService
+from app.services.ingestion import DocumentCleanupError, IngestionService
 
 
 class DocumentController:
@@ -40,6 +40,14 @@ class DocumentController:
                 detail=str(DocumentNotFoundError(document_id)),
             )
         return _to_response(document)
+
+    async def delete_document(self, document_id: UUID) -> None:
+        try:
+            await asyncio.to_thread(self._ingestion.delete_document, document_id)
+        except DocumentNotFoundError as exc:
+            raise HTTPException(status_code=404, detail=str(exc)) from exc
+        except DocumentCleanupError as exc:
+            raise HTTPException(status_code=500, detail=str(exc)) from exc
 
 
 def _to_response(document: Document) -> DocumentResponse:

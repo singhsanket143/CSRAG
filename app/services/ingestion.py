@@ -15,6 +15,12 @@ from app.schemas.document import Document, DocumentStatus
 from app.schemas.pdf import PDFSection
 
 
+class DocumentCleanupError(Exception):
+    def __init__(self, document_id: UUID, detail: str) -> None:
+        self.document_id = document_id
+        super().__init__(f"document {document_id} was not fully deleted: {detail}")
+
+
 class IngestionService:
     """Accept PDFs, then parse, chunk, and store them for CSRAG retrieval."""
 
@@ -102,3 +108,30 @@ class IngestionService:
 
     def get_document(self, document_id: UUID) -> Document | None:
         return self._documents.get(document_id)
+
+    def delete_document(self, document_id: UUID) -> None:
+        document = self._documents.get(document_id)
+        if document is None:
+            raise DocumentNotFoundError(document_id)
+
+        try:
+            self._vectors.delete(document_id)
+        except Exception as exc:
+            raise DocumentCleanupError(
+                document_id,
+                f"Qdrant chunks were not deleted ({exc})",
+            ) from exc
+
+        try:
+            Path(document.storage_path).unlink(missing_ok=True)
+        except OSError as exc:
+            raise DocumentCleanupError(
+                document_id,
+                f"stored PDF was not deleted ({exc})",
+            ) from exc
+
+        if not self._documents.delete(document_id):
+            raise DocumentCleanupError(
+                document_id,
+                "Postgres document row was not deleted",
+            )

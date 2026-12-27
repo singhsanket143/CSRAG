@@ -36,3 +36,11 @@ async def get_document(
     controller: DocumentController = Depends(get_document_controller),
 ) -> DocumentResponse:
     return await controller.get_document(document_id)
+
+
+@router.delete("/documents/{document_id}", status_code=204)
+async def delete_document(
+    document_id: UUID,
+    controller: DocumentController = Depends(get_document_controller),
+) -> None:
+    await controller.delete_document(document_id)
