@@ -1,4 +1,4 @@
-from pydantic import BaseModel, ConfigDict, Field, field_validator
+from pydantic import BaseModel, ConfigDict, Field, StrictInt, field_validator, model_validator
 
 from app.schemas.decision import SupportLabel, Verdict
 from app.schemas.retrieval import ChunkOrigin
@@ -10,7 +10,7 @@ class QueryRequest(BaseModel):
     model_config = ConfigDict(frozen=True)
 
     query: str = Field(min_length=1)
-    max_sources: int | None = Field(default=None, ge=1, le=20)
+    max_sources: StrictInt | None = Field(default=None, ge=1, le=20)
 
     @field_validator("query")
     @classmethod
@@ -19,6 +19,13 @@ class QueryRequest(BaseModel):
         if not text:
             raise ValueError("query is required")
         return text
+
+    @model_validator(mode="before")
+    @classmethod
+    def reject_explicit_null_max_sources(cls, data: object) -> object:
+        if isinstance(data, dict) and "max_sources" in data and data["max_sources"] is None:
+            raise ValueError("max_sources must be an integer from 1 to 20")
+        return data
 
 
 class QuerySource(BaseModel):

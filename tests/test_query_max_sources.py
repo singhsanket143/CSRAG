@@ -78,6 +78,12 @@ def test_query_with_invalid_max_sources_returns_422() -> None:
     with _client() as client:
         zero = client.post("/query", json={"query": "What is CSRAG?", "max_sources": 0})
         too_many = client.post("/query", json={"query": "What is CSRAG?", "max_sources": 21})
+        explicit_null = client.post("/query", json={"query": "What is CSRAG?", "max_sources": None})
+        boolean = client.post("/query", json={"query": "What is CSRAG?", "max_sources": True})
+        numeric_string = client.post("/query", json={"query": "What is CSRAG?", "max_sources": "2"})
 
     assert zero.status_code == 422
     assert too_many.status_code == 422
+    assert explicit_null.status_code == 422
+    assert boolean.status_code == 422
+    assert numeric_string.status_code == 422
