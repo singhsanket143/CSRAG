@@ -2,10 +2,13 @@ from datetime import UTC, datetime
 from uuid import UUID, uuid4
 
 from fastapi.testclient import TestClient
+from langchain_core.documents import Document as LCDocument
+from langchain_core.embeddings import Embeddings
+from qdrant_client import QdrantClient
 
 from app.config.settings import Settings
 from app.main import create_app
-from app.repositories.vector_repository import StoredChunk
+from app.repositories.vector_repository import StoredChunk, VectorRepository
 from app.schemas.document import Document, DocumentStatus
 from app.services.ingestion import IngestionService
 
@@ -156,3 +159,42 @@ def test_list_chunks_ready_document_returns_first_page() -> None:
         },
     ]
     assert vectors.calls == [(document.id, 20, 0)]
+
+
+class _TinyEmbeddings(Embeddings):
+    def embed_documents(self, texts: list[str]) -> list[list[float]]:
+        return [[float(len(text) or 1), 1.0, 0.0] for text in texts]
+
+    def embed_query(self, text: str) -> list[float]:
+        return [float(len(text) or 1), 1.0, 0.0]
+
+
+def test_vector_repository_lists_chunks_in_document_order() -> None:
+    repository = VectorRepository(
+        client=QdrantClient(":memory:"),
+        collection_name="documents",
+        embedding=_TinyEmbeddings(),
+    )
+    document_id = uuid4()
+    other_id = uuid4()
+    repository.upsert(
+        document_id,
+        [
+            LCDocument(page_content="first", metadata={"section_title": "Intro", "source": "notes.pdf"}),
+            LCDocument(page_content="second", metadata={"section_title": "Body", "source": "notes.pdf"}),
+            LCDocument(page_content="third", metadata={"section_title": "End", "source": "notes.pdf"}),
+        ],
+    )
+    repository.upsert(
+        other_id,
+        [LCDocument(page_content="other", metadata={"section_title": "Other", "source": "other.pdf"})],
+    )
+
+    first_page, total = repository.list_chunks(document_id, limit=2, offset=0)
+    second_page, _ = repository.list_chunks(document_id, limit=2, offset=2)
+
+    assert total == 3
+    assert [chunk.content for chunk in first_page] == ["first", "second"]
+    assert [chunk.chunk_index for chunk in first_page] == [0, 1]
+    assert [chunk.content for chunk in second_page] == ["third"]
+    assert [chunk.chunk_index for chunk in second_page] == [2]
