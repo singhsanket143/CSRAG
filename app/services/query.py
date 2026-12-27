@@ -12,22 +12,25 @@ class QueryService:
     def __init__(self, graph: CompiledStateGraph) -> None:
         self._graph = graph
 
-    def ask(self, query: str) -> QueryResponse:
+    def ask(self, query: str, max_sources: int | None = None) -> QueryResponse:
         text = query.strip()
         if not text:
             raise ValueError("query is required")
         state = invoke_csrag_graph(self._graph, text)
-        return _to_response(state)
+        return _to_response(state, max_sources=max_sources)
 
 
-def _to_response(state: GraphState) -> QueryResponse:
+def _to_response(state: GraphState, max_sources: int | None = None) -> QueryResponse:
+    sources = [_to_source(chunk) for chunk in state.documents]
+    if max_sources is not None:
+        sources = sources[:max_sources]
     return QueryResponse(
         query=state.query,
         answer=state.answer,
         abstained=state.abstained,
         support=state.support,
         verdict=state.verdict,
-        sources=[_to_source(chunk) for chunk in state.documents],
+        sources=sources,
     )
 
 

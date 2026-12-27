@@ -10,6 +10,7 @@ class QueryRequest(BaseModel):
     model_config = ConfigDict(frozen=True)
 
     query: str = Field(min_length=1)
+    max_sources: int | None = Field(default=None, ge=1, le=20)
 
     @field_validator("query")
     @classmethod
