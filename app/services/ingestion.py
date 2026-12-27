@@ -77,8 +77,8 @@ class IngestionService:
         )
         try:
             parsed = self._parser.parse(Path(document.storage_path))
-            sections = [section for section in parsed.sections if section.content.strip()]
-            if not sections and parsed.raw_text.strip():
+            sections = list(parsed.sections)
+            if not any(section.content.strip() for section in sections) and parsed.raw_text.strip():
                 sections = [PDFSection(title="", content=parsed.raw_text)]
             chunks = self._chunker.chunk_sections(sections, parsed.source)
             if not chunks:
