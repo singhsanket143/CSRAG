@@ -32,6 +32,20 @@ class DocumentController:
         documents = await asyncio.to_thread(self._ingestion.list_documents)
         return DocumentListResponse(documents=[_to_response(document) for document in documents])
 
+    async def replace(self, document_id: UUID, *, filename: str, content: bytes) -> DocumentResponse:
+        try:
+            document = await asyncio.to_thread(
+                self._ingestion.replace_upload,
+                document_id,
+                filename=filename,
+                content=content,
+            )
+        except DocumentNotFoundError as exc:
+            raise HTTPException(status_code=404, detail=str(exc)) from exc
+        except (ValueError, FileNotFoundError) as exc:
+            raise HTTPException(status_code=400, detail=str(exc)) from exc
+        return _to_response(document)
+
     async def get_document(self, document_id: UUID) -> DocumentResponse:
         document = await asyncio.to_thread(self._ingestion.get_document, document_id)
         if document is None:

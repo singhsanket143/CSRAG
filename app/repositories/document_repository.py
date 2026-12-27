@@ -115,6 +115,27 @@ class DocumentRepository:
                 record.error_message = error_message
             return _to_document(record)
 
+    def replace_file(
+        self,
+        document_id: UUID,
+        *,
+        filename: str,
+        storage_path: str,
+        byte_size: int,
+    ) -> Document:
+        with self._sessions.begin() as session:
+            record = session.get(DocumentRecord, document_id)
+            if record is None:
+                raise DocumentNotFoundError(document_id)
+            record.filename = _required_text(filename, "filename", max_length=512)
+            record.storage_path = _required_text(storage_path, "storage_path")
+            record.byte_size = _nonnegative(byte_size, "byte_size")
+            record.status = DocumentStatus.UPLOADED.value
+            record.chunk_count = None
+            record.error_message = None
+            record.updated_at = _utcnow()
+            return _to_document(record)
+
     def delete(self, document_id: UUID) -> bool:
         with self._sessions.begin() as session:
             record = session.get(DocumentRecord, document_id)

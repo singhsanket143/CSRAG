@@ -36,3 +36,21 @@ async def get_document(
     controller: DocumentController = Depends(get_document_controller),
 ) -> DocumentResponse:
     return await controller.get_document(document_id)
+
+
+@router.put("/documents/{document_id}", response_model=DocumentResponse, status_code=202)
+async def replace_document(
+    document_id: UUID,
+    background_tasks: BackgroundTasks,
+    file: UploadFile = File(...),
+    controller: DocumentController = Depends(get_document_controller),
+    ingestion: IngestionService = Depends(get_ingestion_service),
+) -> DocumentResponse:
+    content = await file.read()
+    document = await controller.replace(
+        document_id,
+        filename=file.filename or "",
+        content=content,
+    )
+    background_tasks.add_task(ingestion.process_document, document.id)
+    return document

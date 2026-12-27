@@ -65,6 +65,43 @@ class IngestionService:
             storage_path.unlink(missing_ok=True)
             raise
 
+    def replace_upload(self, document_id: UUID, *, filename: str, content: bytes) -> Document:
+        document = self._documents.get(document_id)
+        if document is None:
+            raise DocumentNotFoundError(document_id)
+
+        safe_name = Path(filename).name.strip()
+        if not safe_name:
+            raise ValueError("filename is required")
+        if not content:
+            raise ValueError("PDF file size must be greater than 0")
+        if len(content) > self._parser.max_bytes:
+            raise ValueError(
+                f"PDF file size {len(content)} exceeds the maximum of {self._parser.max_bytes} bytes"
+            )
+
+        upload_dir = Path(self._settings.upload_dir)
+        upload_dir.mkdir(parents=True, exist_ok=True)
+        storage_path = upload_dir / f"{uuid4()}.pdf"
+        storage_path.write_bytes(content)
+
+        try:
+            self._parser.validate(storage_path)
+            replaced = self._documents.replace_file(
+                document_id,
+                filename=safe_name,
+                storage_path=str(storage_path),
+                byte_size=len(content),
+            )
+        except Exception:
+            storage_path.unlink(missing_ok=True)
+            raise
+
+        previous_path = Path(document.storage_path)
+        if previous_path != storage_path:
+            previous_path.unlink(missing_ok=True)
+        return replaced
+
     def process_document(self, document_id: UUID) -> Document:
         document = self._documents.get(document_id)
         if document is None:
