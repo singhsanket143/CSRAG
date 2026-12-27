@@ -113,6 +113,24 @@ class VectorRepository:
             count_filter=document_filter,
             exact=True,
         ).count
+        indexed = self.client.count(
+            collection_name=self.collection_name,
+            count_filter=Filter(
+                must=[
+                    FieldCondition(
+                        key="metadata.document_id",
+                        match=MatchValue(value=str(document_id)),
+                    ),
+                    FieldCondition(
+                        key="metadata.chunk_index",
+                        range=Range(gte=0),
+                    ),
+                ]
+            ),
+            exact=True,
+        ).count
+        if indexed != total:
+            self._backfill_chunk_indexes(document_id)
         page_filter = Filter(
             must=[
                 FieldCondition(
@@ -133,6 +151,53 @@ class VectorRepository:
             with_payload=True,
         )
         return [_stored_chunk(point) for point in points], total
+
+    def _backfill_chunk_indexes(self, document_id: UUID) -> None:
+        points = []
+        next_offset = None
+        while True:
+            batch, next_offset = self.client.scroll(
+                collection_name=self.collection_name,
+                scroll_filter=Filter(
+                    must=[
+                        FieldCondition(
+                            key="metadata.document_id",
+                            match=MatchValue(value=str(document_id)),
+                        )
+                    ]
+                ),
+                limit=100,
+                offset=next_offset,
+                with_payload=True,
+            )
+            points.extend(batch)
+            if next_offset is None:
+                break
+
+        indexed_points = []
+        missing_points = []
+        for point in points:
+            metadata = (point.payload or {}).get("metadata") or {}
+            if "chunk_index" in metadata:
+                indexed_points.append(point)
+            else:
+                missing_points.append(point)
+
+        next_index = 0
+        if indexed_points:
+            next_index = max(
+                int(((point.payload or {}).get("metadata") or {}).get("chunk_index") or 0)
+                for point in indexed_points
+            ) + 1
+        missing_points.sort(key=lambda point: str(point.id))
+        for point in missing_points:
+            self.client.set_payload(
+                collection_name=self.collection_name,
+                payload={"chunk_index": next_index},
+                points=[point.id],
+                key="metadata",
+            )
+            next_index += 1
 
     @classmethod
     def from_settings(cls, settings: Settings) -> "VectorRepository":

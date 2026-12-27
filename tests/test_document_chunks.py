@@ -198,3 +198,39 @@ def test_vector_repository_lists_chunks_in_document_order() -> None:
     assert [chunk.chunk_index for chunk in first_page] == [0, 1]
     assert [chunk.content for chunk in second_page] == ["third"]
     assert [chunk.chunk_index for chunk in second_page] == [2]
+
+
+def test_vector_repository_lists_legacy_chunks_without_chunk_index() -> None:
+    repository = VectorRepository(
+        client=QdrantClient(":memory:"),
+        collection_name="documents",
+        embedding=_TinyEmbeddings(),
+    )
+    document_id = uuid4()
+    repository.store.add_documents(
+        [
+            LCDocument(
+                page_content="legacy first",
+                metadata={
+                    "document_id": str(document_id),
+                    "section_title": "Intro",
+                    "source": "notes.pdf",
+                },
+            ),
+            LCDocument(
+                page_content="legacy second",
+                metadata={
+                    "document_id": str(document_id),
+                    "section_title": "Body",
+                    "source": "notes.pdf",
+                },
+            ),
+        ]
+    )
+
+    page, total = repository.list_chunks(document_id, limit=20, offset=0)
+
+    assert total == 2
+    assert len(page) == 2
+    assert {chunk.content for chunk in page} == {"legacy first", "legacy second"}
+    assert [chunk.chunk_index for chunk in page] == [0, 1]
