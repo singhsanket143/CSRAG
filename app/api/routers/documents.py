@@ -38,6 +38,22 @@ async def get_document(
     return await controller.get_document(document_id)
 
 
+@router.post(
+    "/documents/{document_id}/reprocess",
+    response_model=DocumentResponse,
+    status_code=202,
+)
+async def reprocess_document(
+    document_id: UUID,
+    background_tasks: BackgroundTasks,
+    controller: DocumentController = Depends(get_document_controller),
+    ingestion: IngestionService = Depends(get_ingestion_service),
+) -> DocumentResponse:
+    document = await controller.reprocess_document(document_id)
+    background_tasks.add_task(ingestion.process_reprocess, document.id)
+    return document
+
+
 @router.delete("/documents/{document_id}", status_code=204)
 async def delete_document(
     document_id: UUID,

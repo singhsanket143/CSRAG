@@ -109,6 +109,31 @@ class IngestionService:
     def get_document(self, document_id: UUID) -> Document | None:
         return self._documents.get(document_id)
 
+    def start_reprocess(self, document_id: UUID) -> Document:
+        document = self._documents.get(document_id)
+        if document is None:
+            raise DocumentNotFoundError(document_id)
+        return self._documents.update_status(
+            document_id,
+            DocumentStatus.PROCESSING,
+            chunk_count=None,
+            error_message=None,
+        )
+
+    def process_reprocess(self, document_id: UUID) -> Document:
+        document = self._documents.get(document_id)
+        if document is None:
+            raise DocumentNotFoundError(document_id)
+        try:
+            self._vectors.delete(document_id)
+        except Exception as exc:
+            return self._documents.update_status(
+                document_id,
+                DocumentStatus.FAILED,
+                error_message=str(exc) or exc.__class__.__name__,
+            )
+        return self.process_document(document_id)
+
     def delete_document(self, document_id: UUID) -> None:
         document = self._documents.get(document_id)
         if document is None:

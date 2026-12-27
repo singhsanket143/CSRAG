@@ -41,6 +41,13 @@ class DocumentController:
             )
         return _to_response(document)
 
+    async def reprocess_document(self, document_id: UUID) -> DocumentResponse:
+        try:
+            document = await asyncio.to_thread(self._ingestion.start_reprocess, document_id)
+        except DocumentNotFoundError as exc:
+            raise HTTPException(status_code=404, detail=str(exc)) from exc
+        return _to_response(document)
+
     async def delete_document(self, document_id: UUID) -> None:
         try:
             await asyncio.to_thread(self._ingestion.delete_document, document_id)
