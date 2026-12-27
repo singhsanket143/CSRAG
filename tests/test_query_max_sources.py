@@ -87,3 +87,16 @@ def test_query_with_invalid_max_sources_returns_422() -> None:
     assert explicit_null.status_code == 422
     assert boolean.status_code == 422
     assert numeric_string.status_code == 422
+
+
+def test_query_openapi_describes_optional_non_nullable_max_sources() -> None:
+    with _client() as client:
+        schema = client.get("/openapi.json").json()["components"]["schemas"]["QueryRequest"]
+
+    max_sources = schema["properties"]["max_sources"]
+    assert "max_sources" not in schema.get("required", [])
+    assert max_sources.get("type") == "integer"
+    assert max_sources.get("minimum") == 1
+    assert max_sources.get("maximum") == 20
+    assert "anyOf" not in max_sources
+    assert "default" not in max_sources or max_sources["default"] is not None

@@ -1,4 +1,14 @@
-from pydantic import BaseModel, ConfigDict, Field, StrictInt, field_validator, model_validator
+from typing import Annotated
+
+from pydantic import (
+    BaseModel,
+    ConfigDict,
+    Field,
+    StrictInt,
+    WithJsonSchema,
+    field_validator,
+    model_validator,
+)
 
 from app.schemas.decision import SupportLabel, Verdict
 from app.schemas.retrieval import ChunkOrigin
@@ -10,7 +20,10 @@ class QueryRequest(BaseModel):
     model_config = ConfigDict(frozen=True)
 
     query: str = Field(min_length=1)
-    max_sources: StrictInt | None = Field(default=None, ge=1, le=20)
+    max_sources: Annotated[
+        StrictInt | None,
+        WithJsonSchema({"type": "integer", "minimum": 1, "maximum": 20}),
+    ] = Field(default=None, ge=1, le=20)
 
     @field_validator("query")
     @classmethod
