@@ -1,3 +1,4 @@
+from collections import defaultdict, deque
 from dataclasses import dataclass
 from uuid import UUID
 
@@ -13,6 +14,7 @@ from qdrant_client.http.models import (
     MatchValue,
     OrderBy,
     PayloadSchemaType,
+    PointStruct,
     Range,
     VectorParams,
 )
@@ -130,7 +132,7 @@ class VectorRepository:
             exact=True,
         ).count
         if indexed != total:
-            self._backfill_chunk_indexes(document_id)
+            return self._list_unindexed_chunks(document_id, limit=limit, offset=offset, total=total)
         page_filter = Filter(
             must=[
                 FieldCondition(
@@ -152,7 +154,77 @@ class VectorRepository:
         )
         return [_stored_chunk(point) for point in points], total
 
-    def _backfill_chunk_indexes(self, document_id: UUID) -> None:
+    def missing_chunk_indexes(self, document_id: UUID) -> bool:
+        document_filter = Filter(
+            must=[
+                FieldCondition(
+                    key="metadata.document_id",
+                    match=MatchValue(value=str(document_id)),
+                )
+            ]
+        )
+        total = self.client.count(
+            collection_name=self.collection_name,
+            count_filter=document_filter,
+            exact=True,
+        ).count
+        indexed = self.client.count(
+            collection_name=self.collection_name,
+            count_filter=Filter(
+                must=[
+                    FieldCondition(
+                        key="metadata.document_id",
+                        match=MatchValue(value=str(document_id)),
+                    ),
+                    FieldCondition(
+                        key="metadata.chunk_index",
+                        range=Range(gte=0),
+                    ),
+                ]
+            ),
+            exact=True,
+        ).count
+        return indexed != total
+
+    def restore_chunk_indexes(self, document_id: UUID, ordered_contents: list[str]) -> bool:
+        points = self._scroll_document_points(document_id, with_vectors=True)
+        indexes_by_content: dict[str, deque[int]] = defaultdict(deque)
+        for index, content in enumerate(ordered_contents):
+            indexes_by_content[content].append(index)
+
+        updates = []
+        for point in points:
+            payload = dict(point.payload or {})
+            metadata = dict(payload.get("metadata") or {})
+            content = str(payload.get("page_content") or "")
+            if not indexes_by_content[content]:
+                return False
+            metadata["chunk_index"] = indexes_by_content[content].popleft()
+            payload["metadata"] = metadata
+            updates.append(
+                PointStruct(
+                    id=point.id,
+                    vector=point.vector,
+                    payload=payload,
+                )
+            )
+        if updates:
+            self.client.upsert(collection_name=self.collection_name, points=updates)
+        return not self.missing_chunk_indexes(document_id)
+
+    def _list_unindexed_chunks(
+        self,
+        document_id: UUID,
+        *,
+        limit: int,
+        offset: int,
+        total: int,
+    ) -> tuple[list[StoredChunk], int]:
+        points = self._scroll_document_points(document_id, with_vectors=False)
+        page = points[offset : offset + limit]
+        return [_stored_chunk(point, chunk_index=-1) for point in page], total
+
+    def _scroll_document_points(self, document_id: UUID, *, with_vectors: bool) -> list:
         points = []
         next_offset = None
         while True:
@@ -169,35 +241,12 @@ class VectorRepository:
                 limit=100,
                 offset=next_offset,
                 with_payload=True,
+                with_vectors=with_vectors,
             )
             points.extend(batch)
             if next_offset is None:
                 break
-
-        indexed_points = []
-        missing_points = []
-        for point in points:
-            metadata = (point.payload or {}).get("metadata") or {}
-            if "chunk_index" in metadata:
-                indexed_points.append(point)
-            else:
-                missing_points.append(point)
-
-        next_index = 0
-        if indexed_points:
-            next_index = max(
-                int(((point.payload or {}).get("metadata") or {}).get("chunk_index") or 0)
-                for point in indexed_points
-            ) + 1
-        missing_points.sort(key=lambda point: str(point.id))
-        for point in missing_points:
-            self.client.set_payload(
-                collection_name=self.collection_name,
-                payload={"chunk_index": next_index},
-                points=[point.id],
-                key="metadata",
-            )
-            next_index += 1
+        return points
 
     @classmethod
     def from_settings(cls, settings: Settings) -> "VectorRepository":
@@ -209,12 +258,14 @@ class VectorRepository:
         )
 
 
-def _stored_chunk(point: object) -> StoredChunk:
+def _stored_chunk(point: object, chunk_index: int | None = None) -> StoredChunk:
     payload = getattr(point, "payload", None) or {}
     metadata = payload.get("metadata") or {}
+    if chunk_index is None:
+        chunk_index = int(metadata["chunk_index"]) if "chunk_index" in metadata else -1
     return StoredChunk(
         content=str(payload.get("page_content") or ""),
         section_title=str(metadata.get("section_title") or ""),
         source=str(metadata.get("source") or ""),
-        chunk_index=int(metadata.get("chunk_index") or 0),
+        chunk_index=chunk_index,
     )

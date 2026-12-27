@@ -32,6 +32,9 @@ class _FakeVectors:
     def add(self, document_id: UUID, chunks: list[StoredChunk]) -> None:
         self._chunks[document_id] = chunks
 
+    def missing_chunk_indexes(self, document_id: UUID) -> bool:
+        return False
+
     def list_chunks(
         self,
         document_id: UUID,
@@ -233,4 +236,34 @@ def test_vector_repository_lists_legacy_chunks_without_chunk_index() -> None:
     assert total == 2
     assert len(page) == 2
     assert {chunk.content for chunk in page} == {"legacy first", "legacy second"}
+    assert [chunk.chunk_index for chunk in page] == [-1, -1]
+    assert repository.missing_chunk_indexes(document_id)
+
+
+def test_restore_chunk_indexes_recovers_pdf_order() -> None:
+    repository = VectorRepository(
+        client=QdrantClient(":memory:"),
+        collection_name="documents",
+        embedding=_TinyEmbeddings(),
+    )
+    document_id = uuid4()
+    repository.store.add_documents(
+        [
+            LCDocument(
+                page_content="legacy second",
+                metadata={"document_id": str(document_id), "section_title": "Body", "source": "notes.pdf"},
+            ),
+            LCDocument(
+                page_content="legacy first",
+                metadata={"document_id": str(document_id), "section_title": "Intro", "source": "notes.pdf"},
+            ),
+        ]
+    )
+
+    restored = repository.restore_chunk_indexes(document_id, ["legacy first", "legacy second"])
+    page, total = repository.list_chunks(document_id, limit=20, offset=0)
+
+    assert restored is True
+    assert total == 2
+    assert [chunk.content for chunk in page] == ["legacy first", "legacy second"]
     assert [chunk.chunk_index for chunk in page] == [0, 1]

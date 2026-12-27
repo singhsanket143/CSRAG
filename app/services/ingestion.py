@@ -1,4 +1,5 @@
 import hashlib
+import threading
 from pathlib import Path
 from uuid import UUID, uuid4
 
@@ -38,6 +39,8 @@ class IngestionService:
         self._vectors = vectors
         self._parser = parser
         self._chunker = chunker
+        self._chunk_index_locks: dict[UUID, threading.Lock] = {}
+        self._chunk_index_locks_guard = threading.Lock()
 
     def accept_upload(self, *, filename: str, content: bytes) -> Document:
         safe_name = Path(filename).name.strip()
@@ -121,4 +124,33 @@ class IngestionService:
             raise DocumentNotFoundError(document_id)
         if document.status == DocumentStatus.FAILED:
             raise DocumentFailedError(document_id)
+        self._restore_chunk_indexes_if_needed(document)
         return self._vectors.list_chunks(document_id, limit=limit, offset=offset)
+
+    def _restore_chunk_indexes_if_needed(self, document: Document) -> None:
+        if not self._vectors.missing_chunk_indexes(document.id):
+            return
+        lock = self._chunk_index_lock(document.id)
+        with lock:
+            if not self._vectors.missing_chunk_indexes(document.id):
+                return
+            try:
+                parsed = self._parser.parse(Path(document.storage_path))
+                sections = [section for section in parsed.sections if section.content.strip()]
+                if not sections and parsed.raw_text.strip():
+                    sections = [PDFSection(title="", content=parsed.raw_text)]
+                chunks = self._chunker.chunk_sections(sections, parsed.source)
+                self._vectors.restore_chunk_indexes(
+                    document.id,
+                    [chunk.page_content for chunk in chunks],
+                )
+            except Exception:
+                return
+
+    def _chunk_index_lock(self, document_id: UUID) -> threading.Lock:
+        with self._chunk_index_locks_guard:
+            lock = self._chunk_index_locks.get(document_id)
+            if lock is None:
+                lock = threading.Lock()
+                self._chunk_index_locks[document_id] = lock
+            return lock
