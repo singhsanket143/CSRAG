@@ -1,10 +1,14 @@
 from uuid import UUID
 
-from fastapi import APIRouter, BackgroundTasks, Depends, File, UploadFile
+from fastapi import APIRouter, BackgroundTasks, Depends, File, Query, UploadFile
 
 from app.api.controllers.documents import DocumentController
 from app.api.deps import get_document_controller, get_ingestion_service
-from app.schemas.api_document import DocumentListResponse, DocumentResponse
+from app.schemas.api_document import (
+    DocumentChunkListResponse,
+    DocumentListResponse,
+    DocumentResponse,
+)
 from app.services.ingestion import IngestionService
 
 router = APIRouter(tags=["documents"])
@@ -36,3 +40,13 @@ async def get_document(
     controller: DocumentController = Depends(get_document_controller),
 ) -> DocumentResponse:
     return await controller.get_document(document_id)
+
+
+@router.get("/documents/{document_id}/chunks", response_model=DocumentChunkListResponse)
+async def list_document_chunks(
+    document_id: UUID,
+    limit: int = Query(default=20, ge=1, le=100),
+    offset: int = Query(default=0, ge=0),
+    controller: DocumentController = Depends(get_document_controller),
+) -> DocumentChunkListResponse:
+    return await controller.list_chunks(document_id, limit=limit, offset=offset)

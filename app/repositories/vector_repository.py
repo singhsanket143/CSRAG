@@ -1,3 +1,4 @@
+from dataclasses import dataclass
 from uuid import UUID
 
 from langchain_core.documents import Document
@@ -5,9 +6,17 @@ from langchain_core.embeddings import Embeddings
 from langchain_qdrant import QdrantVectorStore
 from langchain_openai import OpenAIEmbeddings
 from qdrant_client import QdrantClient
-from qdrant_client.http.models import Distance, VectorParams
+from qdrant_client.http.models import Distance, FieldCondition, Filter, MatchValue, VectorParams
 
 from app.config.settings import Settings
+
+
+@dataclass(frozen=True)
+class StoredChunk:
+    content: str
+    section_title: str
+    source: str
+    chunk_index: int
 
 
 class VectorRepository:
@@ -60,6 +69,37 @@ class VectorRepository:
     def search(self, query: str) -> list[Document]:
         return self.store.similarity_search(query, k=self.search_k)
 
+    def list_chunks(
+        self,
+        document_id: UUID,
+        *,
+        limit: int,
+        offset: int,
+    ) -> tuple[list[StoredChunk], int]:
+        points = []
+        next_offset = None
+        while True:
+            batch, next_offset = self.client.scroll(
+                collection_name=self.collection_name,
+                scroll_filter=Filter(
+                    must=[
+                        FieldCondition(
+                            key="metadata.document_id",
+                            match=MatchValue(value=str(document_id)),
+                        )
+                    ]
+                ),
+                limit=100,
+                offset=next_offset,
+                with_payload=True,
+            )
+            points.extend(batch)
+            if next_offset is None:
+                break
+
+        chunks = [_stored_chunk(point, index) for index, point in enumerate(points)]
+        return chunks[offset : offset + limit], len(chunks)
+
     @classmethod
     def from_settings(cls, settings: Settings) -> "VectorRepository":
         return cls(
@@ -68,3 +108,14 @@ class VectorRepository:
             search_k=settings.search_k,
             embedding=OpenAIEmbeddings(model=settings.embedding_model, api_key=settings.openai_api_key),
         )
+
+
+def _stored_chunk(point: object, chunk_index: int) -> StoredChunk:
+    payload = getattr(point, "payload", None) or {}
+    metadata = payload.get("metadata") or {}
+    return StoredChunk(
+        content=str(payload.get("page_content") or ""),
+        section_title=str(metadata.get("section_title") or ""),
+        source=str(metadata.get("source") or ""),
+        chunk_index=chunk_index,
+    )

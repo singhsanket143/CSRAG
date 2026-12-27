@@ -10,9 +10,15 @@ from app.repositories.document_repository import (
     DocumentRepository,
     DuplicateDocumentError,
 )
-from app.repositories.vector_repository import VectorRepository
+from app.repositories.vector_repository import StoredChunk, VectorRepository
 from app.schemas.document import Document, DocumentStatus
 from app.schemas.pdf import PDFSection
+
+
+class DocumentFailedError(Exception):
+    def __init__(self, document_id: UUID) -> None:
+        self.document_id = document_id
+        super().__init__(f"document {document_id} failed ingest")
 
 
 class IngestionService:
@@ -102,3 +108,17 @@ class IngestionService:
 
     def get_document(self, document_id: UUID) -> Document | None:
         return self._documents.get(document_id)
+
+    def list_chunks(
+        self,
+        document_id: UUID,
+        *,
+        limit: int,
+        offset: int,
+    ) -> tuple[list[StoredChunk], int]:
+        document = self._documents.get(document_id)
+        if document is None:
+            raise DocumentNotFoundError(document_id)
+        if document.status == DocumentStatus.FAILED:
+            raise DocumentFailedError(document_id)
+        return self._vectors.list_chunks(document_id, limit=limit, offset=offset)

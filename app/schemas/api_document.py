@@ -27,3 +27,26 @@ class DocumentListResponse(BaseModel):
     model_config = ConfigDict(frozen=True)
 
     documents: list[DocumentResponse]
+
+
+class DocumentChunkResponse(BaseModel):
+    """One indexed chunk stored for a document."""
+
+    model_config = ConfigDict(frozen=True)
+
+    content: str
+    section_title: str = ""
+    source: str = ""
+    chunk_index: int
+
+
+class DocumentChunkListResponse(BaseModel):
+    """A page of indexed chunks for one document."""
+
+    model_config = ConfigDict(frozen=True)
+
+    document_id: UUID
+    total: int
+    limit: int
+    offset: int
+    chunks: list[DocumentChunkResponse]
