@@ -58,7 +58,9 @@ class VectorRepository:
             self.store.add_documents(payload)
 
     def search(self, query: str) -> list[Document]:
-        return self.store.similarity_search(query, k=self.search_k)
+        fetch_k = max(self.search_k * 3, self.search_k)
+        hits = self.store.similarity_search(query, k=fetch_k)
+        return _unique_documents(hits, limit=self.search_k)
 
     @classmethod
     def from_settings(cls, settings: Settings) -> "VectorRepository":
@@ -68,3 +70,17 @@ class VectorRepository:
             search_k=settings.search_k,
             embedding=OpenAIEmbeddings(model=settings.embedding_model, api_key=settings.openai_api_key),
         )
+
+
+def _unique_documents(documents: list[Document], *, limit: int) -> list[Document]:
+    unique: list[Document] = []
+    seen: set[str] = set()
+    for document in documents:
+        key = " ".join(document.page_content.split()).lower()
+        if not key or key in seen:
+            continue
+        seen.add(key)
+        unique.append(document)
+        if len(unique) >= limit:
+            break
+    return unique

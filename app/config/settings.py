@@ -26,6 +26,16 @@ class Settings(BaseSettings):
     chunk_overlap_words: int = Field(default=100, alias="CSRAG_CHUNK_OVERLAP_WORDS")
     qdrant_collection: str = Field(default="documents", alias="CSRAG_QDRANT_COLLECTION")
     search_k: int = Field(default=10, alias="CSRAG_SEARCH_K")
+    web_search_max_results: int = Field(default=15, alias="CSRAG_WEB_SEARCH_MAX_RESULTS")
+    web_search_include_domains: str = Field(
+        default=(
+            "moneycontrol.com,wikipedia.org,screener.in,nseindia.com,bseindia.com,"
+            "economictimes.indiatimes.com,livemint.com,business-standard.com,"
+            "reuters.com,bloomberg.com,finance.yahoo.com,trendlyne.com,"
+            "tickertape.in,investing.com"
+        ),
+        alias="CSRAG_WEB_SEARCH_INCLUDE_DOMAINS",
+    )
     embedding_model: str = Field(default="text-embedding-3-small", alias="CSRAG_EMBEDDING_MODEL")
     openai_api_key: str = Field(default="", alias="OPENAI_API_KEY")
     tavily_api_key: str = Field(default="", alias="TAVILY_API_KEY")
@@ -66,12 +76,19 @@ class Settings(BaseSettings):
             return value
         raise ValueError("must be greater than 0")
 
-    @field_validator("chunk_size_words", "chunk_overlap_words", "search_k")
+    @field_validator("chunk_size_words", "chunk_overlap_words", "search_k", "web_search_max_results")
     @classmethod
     def chunk_limits_are_positive(cls, value: int) -> int:
         if value > 0:
             return value
         raise ValueError("must be greater than 0")
+
+    def web_search_domains(self) -> list[str]:
+        return [
+            domain.strip().lower()
+            for domain in self.web_search_include_domains.split(",")
+            if domain.strip()
+        ]
 
     @field_validator(
         "grade_correct_threshold",

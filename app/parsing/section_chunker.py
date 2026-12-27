@@ -105,10 +105,20 @@ class SectionChunker:
 
     def chunk_sections(self, sections: list[PDFSection], source: str) -> list[Document]:
         chunks: list[Document] = []
+        pending_titles: list[str] = []
         for section in sections:
+            title = section.title.strip()
             content = section.content.strip()
-            if content:
-                chunks.extend(self._doc_creator(content, section.title, source))
+            if not content:
+                if title:
+                    pending_titles.append(title)
+                continue
+            if pending_titles:
+                parent = " / ".join(pending_titles)
+                title = f"{parent} / {title}" if title else parent
+                content = f"{parent}\n\n{content}"
+                pending_titles = []
+            chunks.extend(self._doc_creator(content, title, source))
         return chunks
 
 
